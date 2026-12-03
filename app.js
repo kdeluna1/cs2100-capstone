@@ -474,4 +474,21 @@ function persistSavedCities() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(savedCities));
 }
 
+function renderSavedCities() {
+  if (!elements.savedCitiesList) return;
+
+  if (elements.savedCitiesCount) {
+    const count = savedCities.length;
+    elements.savedCitiesCount.textContent = `${count} ${count === 1 ? "city" : "cities"} saved`;
+  }
+
+  if (savedCities.length === 0) {
+    elements.savedCitiesList.replaceChildren(
+      createEmptyMessage("No saved cities yet. Search a city on Home or add one above.")
+    );
+    return;
+  }
+  const fragment = document.createDocumentFragment();
+}
+
 executePipeline("Seattle");
