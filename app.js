@@ -568,6 +568,29 @@ function renderSavedCities() {
   elements.savedCitiesList.replaceChildren(fragment);
 }
 
+function isCitySaved(city, country = "") {
+  const targetKey = getCityKey(city, country);
+  return savedCities.some(item =>
+    country
+      ? getCityKey(item.city, item.country) === targetKey
+      : item.city.toLowerCase() === city.trim().toLowerCase()
+  );
+}
+
+function updateSaveButtonState() {
+  if (!elements.saveButton) return;
+  if (!weatherData) {
+    elements.saveButton.textContent = "SAVE";
+    elements.saveButton.disabled = true;
+    return;
+  }
+
+  elements.saveButton.disabled = false;
+  const alreadySaved = isCitySaved(weatherData.city, weatherData.country);
+  elements.saveButton.textContent = alreadySaved ? "SAVED" : "SAVE";
+  elements.saveButton.classList.toggle("saved", alreadySaved);
+}
+
 if (elements.saveButton) {
   elements.saveButton.addEventListener("click", () => {
     if (!weatherData) return;
