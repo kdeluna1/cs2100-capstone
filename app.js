@@ -523,6 +523,49 @@ function renderSavedCities() {
     return;
   }
   const fragment = document.createDocumentFragment();
+
+  savedCities.forEach(item => {
+    const card = document.createElement("article");
+    card.className = "forecast-card saved-city-card";
+
+    const header = document.createElement("div");
+    header.className = "saved-card-header";
+
+    const title = document.createElement("h3");
+    title.className = "saved-city-name";
+    title.textContent = `${item.city}, ${item.country}`;
+
+    const icon = document.createElement("img");
+    icon.src = `https://openweathermap.org/img/wn/${item.iconCode}@2x.png`;
+    icon.alt = item.condition;
+    icon.width = 48;
+    icon.height = 48;
+
+    const temp = document.createElement("p");
+    temp.className = "forecast-card-temp";
+    temp.textContent = `${item.temperature}${item.unit || "°F"}`;
+
+    const condition = document.createElement("p");
+    condition.className = "forecast-condition";
+    condition.textContent = item.condition;
+
+    const meta = document.createElement("p");
+    meta.className = "forecast-meta";
+    meta.textContent = `Humidity ${item.humidity}% · Wind ${item.windSpeed} ${item.windUnit || "mph"} ${item.windDir || ""}`.trim();
+
+    const updated = document.createElement("p");
+    updated.className = "saved-timestamp";
+    updated.textContent = `Saved: ${item.savedAt}`;
+
+    const actions = document.createElement("div");
+    actions.className = "saved-card-actions";
+
+    const viewLink = document.createElement("a");
+    viewLink.className = "btn-primary saved-action-btn";
+    viewLink.href = `index.html?city=${encodeURIComponent(item.city)}`;
+    viewLink.textContent = "VIEW FORECAST";
+  });
+  elements.savedCitiesList.replaceChildren(fragment);
 }
 
 executePipeline("Seattle");
