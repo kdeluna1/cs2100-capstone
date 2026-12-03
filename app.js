@@ -1,5 +1,6 @@
 const API_KEY = "53632f7030cac32ed1df9f8a19010344";
 const BASE_URL = "https://api.openweathermap.org/data/2.5/forecast";
+const STORAGE_KEY = "horizonSavedCities";
 
 class WeatherDataModel {
   constructor(rawApiResponse) {
@@ -52,14 +53,19 @@ const elements = {
   imperialButton: document.querySelector("#unit-imperial"),
   metricButton: document.querySelector("#unit-metric"),
   hourlyCanvas: document.querySelector("#hourlyChart"),
-  dailyCanvas: document.querySelector("#dailyChart")
+  dailyCanvas: document.querySelector("#dailyChart"),
+  savedCitiesList: document.querySelector("#saved-cities-list"),
+  savedCitiesCount: document.querySelector("#saved-cities-count"),
+  clearSavedButton: document.querySelector("#clear-saved-cities"),
+  savedStatus: document.querySelector("#saved-status-message")
 };
 
 let weatherData = null;
 let selectedUnit = "imperial";
 let hourlyChart = null;
 let dailyChart = null;
-let savedCities = JSON.parse(localStorage.getItem("horizonSavedCities") || "[]");
+let savedCities = loadSavedCities();
+
 
 function getUnitSymbols() {
   return selectedUnit === "imperial"
@@ -454,5 +460,18 @@ elements.clearFilters.addEventListener("click", () => {
 elements.sortOrder.addEventListener("change", () => {
   applyFiltersAndSort();
 });
+
+function loadSavedCities() {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+} 
+
+function persistSavedCities() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(savedCities));
+}
 
 executePipeline("Seattle");
