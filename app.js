@@ -474,6 +474,40 @@ function persistSavedCities() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(savedCities));
 }
 
+function getCityKey(city, country = "") {
+  return `${city.trim().toLowerCase()}|${country.trim().toLowerCase()}`;
+}
+
+function saveWeatherModelToStorage(model) {
+  const current = model.forecast[0];
+  const units = getUnitSymbols();
+  const entry = {
+    city: model.city,
+    country: model.country,
+    temperature: current.temperature,
+    unit: units.temp,
+    condition: formatCondition(current.condition),
+    humidity: current.humidity,
+    windSpeed: current.windSpeed,
+    windUnit: units.speed,
+    windDir: getWindDirection(current.windDeg),
+    iconCode: current.iconCode,
+    savedAt: new Date().toLocaleString()
+  };
+
+  const key = getCityKey(model.city, model.country);
+  const existingIndex = savedCities.findIndex(item => getCityKey(item.city, item.country) === key);
+
+  if (existingIndex >= 0) {
+    savedCities[existingIndex] = entry;
+  } else {
+    savedCities.unshift(entry);
+  }
+
+  persistSavedCities();
+  return entry;
+}
+
 function renderSavedCities() {
   if (!elements.savedCitiesList) return;
 
