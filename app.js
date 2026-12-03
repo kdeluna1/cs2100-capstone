@@ -639,6 +639,18 @@ if (elements.saveButton) {
   });
 }
 
+if (elements.clearSavedButton) {
+  elements.clearSavedButton.addEventListener("click", () => {
+    savedCities = [];
+    persistSavedCities();
+    renderSavedCities();
+    updateSaveButtonState();
+    if (elements.savedStatus) {
+      elements.savedStatus.textContent = "Cleared all saved cities.";
+    }
+  });
+}
+
 if (elements.cityName || elements.forecastList) {
   const params = new URLSearchParams(window.location.search);
   const initialCity = params.get("city")?.trim() || "Atlanta";
