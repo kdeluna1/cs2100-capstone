@@ -57,6 +57,10 @@ const elements = {
   savedCitiesList: document.querySelector("#saved-cities-list"),
   savedCitiesCount: document.querySelector("#saved-cities-count"),
   clearSavedButton: document.querySelector("#clear-saved-cities"),
+  addForm: document.querySelector("#add-form"),
+  addInput: document.querySelector("#add-input"),
+  addError: document.querySelector("#add-error"),
+  addButton: document.querySelector("#add-button"),
   savedStatus: document.querySelector("#saved-status-message")
 };
 
@@ -538,6 +542,7 @@ function saveWeatherModelToStorage(model) {
   }
 
   persistSavedCities();
+  updateSaveButtonState();
   return entry;
 }
 
@@ -598,6 +603,7 @@ function renderSavedCities() {
     viewLink.href = `index.html?city=${encodeURIComponent(item.city)}`;
     viewLink.textContent = "VIEW FORECAST";
 
+    header.append(title, icon);
     actions.append(viewLink);
     card.append(header, temp, condition, meta, updated, actions);
     fragment.append(card);
@@ -627,6 +633,39 @@ function updateSaveButtonState() {
   const alreadySaved = isCitySaved(weatherData.city, weatherData.country);
   elements.saveButton.textContent = alreadySaved ? "SAVED" : "SAVE";
   elements.saveButton.classList.toggle("saved", alreadySaved);
+}
+
+if (elements.addForm) {
+  elements.addForm.addEventListener("submit", async event => {
+    event.preventDefault();
+    const cityQuery = elements.addInput.value.trim();
+    elements.addError.textContent = "";
+
+    if (!cityQuery) {
+      elements.addError.textContent = "Please enter a city name to add.";
+      elements.addInput.focus();
+      return;
+    }
+
+    if (elements.savedStatus) {
+      elements.savedStatus.textContent = `Fetching and saving ${cityQuery}…`;
+    }
+
+    try {
+      const model = await fetchWeather(cityQuery);
+      const saved = saveWeatherModelToStorage(model);
+      renderSavedCities();
+      elements.addInput.value = "";
+      if (elements.savedStatus) {
+        elements.savedStatus.textContent = `Added ${saved.city}, ${saved.country} to saved cities.`;
+      }
+    } catch (error) {
+      elements.addError.textContent = error.message;
+      if (elements.savedStatus) {
+        elements.savedStatus.textContent = "Unable to add city.";
+      }
+    }
+  });
 }
 
 if (elements.saveButton) {
