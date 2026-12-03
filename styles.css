@@ -325,7 +325,7 @@ button {
   min-width: 0px;
 }
 
-.forecast-date, .forecast-meta {
+.forecast-date, .forecast-meta, .saved-timestamp {
     color: var(--text-secondary);
     font-size: .84rem;
 }
@@ -369,6 +369,27 @@ button {
   margin: auto;
   max-width: 65%;
   height: auto;
+}
+
+.status-message {
+  display: block;
+  padding-bottom: 1em;
+  margin: auto;
+}
+
+.saved-card-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-top: 12px;
+  gap: 12px;
+}
+
+.saved-action-btn {
+  border: 1px solid var(--border-color);
+  border-radius: 20px;
+  padding: 6px 16px;
+  font-weight: 700;
 }
 
 footer {
