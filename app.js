@@ -74,10 +74,9 @@ function getUnitSymbols() {
 }
 
 function getWindDirection(deg) {
-  if (deg === undefined || deg === null)
-    {
-      return "";
-    } 
+  if (deg === undefined || deg === null) {
+    return "";
+  }
   const directions = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
   return directions[Math.round(deg / 45) % 8];
 }
@@ -251,8 +250,16 @@ function renderCharts(model = weatherData) {
   }
 }
 async function executePipeline(city) {
-  elements.status.textContent = `Loading forecast for ${city}…`;
-  elements.cityError.textContent = "";
+  if (!elements.cityName && !elements.forecastList) {
+    return;
+  }
+
+  if (elements.status) {
+    elements.status.textContent = `Loading forecast for ${city}…`;
+  }
+  if (elements.cityError) {
+    elements.cityError.textContent = "";
+  }
 
   try {
     weatherData = await fetchWeather(city);
@@ -261,23 +268,33 @@ async function executePipeline(city) {
     renderCharts(weatherData);
     elements.status.textContent = `Showing forecast for ${weatherData.city}, ${weatherData.country}.`;
   } catch (error) {
-    elements.status.textContent = error.message;
-    elements.resultsCount.textContent = "0 forecast intervals";
+    if (elements.status) {
+      elements.status.textContent = error.message;
+    }
+    if (elements.resultsCount) {
+      elements.resultsCount.textContent = "0 forecast intervals";
+    }
   }
 }
 
-elements.cityForm.addEventListener("submit", event => {
-  event.preventDefault();
-  const query = elements.cityInput.value.trim();
-  if (!query) {
-    elements.cityError.textContent = "Please enter a city name.";
-    elements.cityInput.focus();
-    return;
-  }
-  executePipeline(query);
-});
+if (elements.cityForm) {
+  elements.cityForm.addEventListener("submit", event => {
+    event.preventDefault();
+    const query = elements.cityInput.value.trim();
+    if (!query) {
+      elements.cityError.textContent = "Please enter a city name.";
+      elements.cityInput.focus();
+      return;
+    }
+    executePipeline(query);
+  });
+}
+
 
 function updateUnitButtons() {
+  if (!elements.imperialButton || !elements.metricButton) {
+    return;
+  }
   const imperial = selectedUnit === "imperial";
   elements.imperialButton.classList.toggle("active", imperial);
   elements.metricButton.classList.toggle("active", !imperial);
@@ -288,30 +305,40 @@ function updateUnitButtons() {
   });
 }
 
-elements.imperialButton.addEventListener("click", async () => {
-  if (selectedUnit === "imperial"){
-     return;
-  }
-  selectedUnit = "imperial";
-  updateUnitButtons();
-  if (weatherData) await executePipeline(weatherData.city);
-});
+if (elements.imperialButton) {
+  elements.imperialButton.addEventListener("click", async () => {
+    if (selectedUnit === "imperial") {
+      return;
+    }
+    selectedUnit = "imperial";
+    updateUnitButtons();
+    if (weatherData) await executePipeline(weatherData.city);
+  });
+}
 
-elements.metricButton.addEventListener("click", async() => {
-  if (selectedUnit === "metric"){
-    return;
-  } 
-  selectedUnit = "metric";
-  updateUnitButtons();
-  if (weatherData){
-    await executePipeline(weatherData.city);
-  } 
-});
+if (elements.metricButton) {
+  elements.metricButton.addEventListener("click", async () => {
+    if (selectedUnit === "metric") {
+      return;
+    }
+    selectedUnit = "metric";
+    updateUnitButtons();
+    if (weatherData) {
+      await executePipeline(weatherData.city);
+    }
+  });
+}
+
 
 function renderForecastCards(forecastItems = weatherData ? weatherData.forecast : []) {
+  if (!elements.forecastList) {
+    return;
+  }
   if (!weatherData) {
     elements.forecastList.replaceChildren(createEmptyMessage("Your forecast cards will load here."));
-    elements.resultsCount.textContent = "Forecast entries will appear here.";
+    if (elements.resultsCount) {
+      elements.resultsCount.textContent = "Forecast entries will appear here.";
+    }
     return;
   }
 
@@ -353,12 +380,16 @@ function renderForecastCards(forecastItems = weatherData ? weatherData.forecast 
   }
 
   elements.forecastList.replaceChildren(fragment);
-  elements.resultsCount.textContent = `Showing ${forecastItems.length} of ${weatherData.forecast.length} forecast intervals`;
+  if (elements.resultsCount) {
+    elements.resultsCount.textContent = `Showing ${forecastItems.length} of ${weatherData.forecast.length} forecast intervals`;
+  }
 }
 
 function validateFilters() {
   let isValid = true;
-
+  if (!elements.conditionFilter || !elements.minTemp || !elements.maxTemp) {
+    return true;
+  }
   const conditionText = elements.conditionFilter.value.trim();
   const minText = elements.minTemp.value.trim();
   const maxText = elements.maxTemp.value.trim();
@@ -390,7 +421,7 @@ function validateFilters() {
 }
 
 function sortForecasts(items = weatherData ? weatherData.forecast : []) {
-  if (!weatherData){
+  if (!weatherData) {
     return;
   }
 
@@ -406,8 +437,8 @@ function sortForecasts(items = weatherData ? weatherData.forecast : []) {
   });
 }
 
-function filterForecasts(){
-  if (!weatherData){
+function filterForecasts() {
+  if (!weatherData) {
     return;
   }
 
@@ -428,7 +459,7 @@ function filterForecasts(){
 
 }
 
-function applyFiltersAndSort(){
+function applyFiltersAndSort() {
   if (!weatherData) {
     renderForecastCards([]);
     return;
@@ -439,27 +470,29 @@ function applyFiltersAndSort(){
   renderForecastCards(sorted);
 }
 
-elements.filterForm.addEventListener("submit", event => {
-  event.preventDefault();
-  if (!validateFilters()) {
-    return;
-  }
+if (elements.filterForm) {
+  elements.filterForm.addEventListener("submit", event => {
+    event.preventDefault();
+    if (!validateFilters()) {
+      return;
+    }
 
-  elements.minError.textContent = "";
-  elements.maxError.textContent = "";
-  elements.conditionError.textContent = "";
+    elements.minError.textContent = "";
+    elements.maxError.textContent = "";
+    elements.conditionError.textContent = "";
 
-  applyFiltersAndSort();
-});
+    applyFiltersAndSort();
+  });
 
-elements.clearFilters.addEventListener("click", () => {
-  elements.filterForm.reset();
-  applyFiltersAndSort();
-});
+  elements.clearFilters.addEventListener("click", () => {
+    elements.filterForm.reset();
+    applyFiltersAndSort();
+  });
 
-elements.sortOrder.addEventListener("change", () => {
-  applyFiltersAndSort();
-});
+  elements.sortOrder.addEventListener("change", () => {
+    applyFiltersAndSort();
+  });
+}
 
 function loadSavedCities() {
   try {
@@ -468,7 +501,7 @@ function loadSavedCities() {
   } catch {
     return [];
   }
-} 
+}
 
 function persistSavedCities() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(savedCities));
@@ -599,6 +632,10 @@ if (elements.saveButton) {
       elements.status.textContent = `Saved ${saved.city}, ${saved.country} to Saved Cities.`;
     }
   });
+}
+
+if (elements.savedCitiesList) {
+  renderSavedCities();
 }
 
 executePipeline("Seattle");
