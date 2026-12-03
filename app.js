@@ -603,8 +603,16 @@ function renderSavedCities() {
     viewLink.href = `index.html?city=${encodeURIComponent(item.city)}`;
     viewLink.textContent = "VIEW FORECAST";
 
+    const removeBtn = document.createElement("button");
+    removeBtn.type = "button";
+    removeBtn.className = "btn-unit saved-action-btn";
+    removeBtn.textContent = "REMOVE";
+    removeBtn.addEventListener("click", () => {
+      removeSavedCity(item.city, item.country);
+    });
+
     header.append(title, icon);
-    actions.append(viewLink);
+    actions.append(viewLink, removeBtn);
     card.append(header, temp, condition, meta, updated, actions);
     fragment.append(card);
   });
@@ -633,6 +641,14 @@ function updateSaveButtonState() {
   const alreadySaved = isCitySaved(weatherData.city, weatherData.country);
   elements.saveButton.textContent = alreadySaved ? "SAVED" : "SAVE";
   elements.saveButton.classList.toggle("saved", alreadySaved);
+}
+
+function removeSavedCity(city, country) {
+  const key = getCityKey(city, country);
+  savedCities = savedCities.filter(item => getCityKey(item.city, item.country) !== key);
+  persistSavedCities();
+  renderSavedCities();
+  updateSaveButtonState();
 }
 
 if (elements.addForm) {
