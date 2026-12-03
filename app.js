@@ -597,7 +597,12 @@ function renderSavedCities() {
     viewLink.className = "btn-primary saved-action-btn";
     viewLink.href = `index.html?city=${encodeURIComponent(item.city)}`;
     viewLink.textContent = "VIEW FORECAST";
+
+    actions.append(viewLink);
+    card.append(header, temp, condition, meta, updated, actions);
+    fragment.append(card);
   });
+  
   elements.savedCitiesList.replaceChildren(fragment);
 }
 
@@ -634,8 +639,12 @@ if (elements.saveButton) {
   });
 }
 
+if (elements.cityName || elements.forecastList) {
+  const params = new URLSearchParams(window.location.search);
+  const initialCity = params.get("city")?.trim() || "Atlanta";
+  executePipeline(initialCity);
+}
+
 if (elements.savedCitiesList) {
   renderSavedCities();
 }
-
-executePipeline("Seattle");
