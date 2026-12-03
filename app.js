@@ -568,4 +568,14 @@ function renderSavedCities() {
   elements.savedCitiesList.replaceChildren(fragment);
 }
 
+if (elements.saveButton) {
+  elements.saveButton.addEventListener("click", () => {
+    if (!weatherData) return;
+    const saved = saveWeatherModelToStorage(weatherData);
+    if (elements.status) {
+      elements.status.textContent = `Saved ${saved.city}, ${saved.country} to Saved Cities.`;
+    }
+  });
+}
+
 executePipeline("Seattle");
