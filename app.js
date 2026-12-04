@@ -678,10 +678,10 @@ if (elements.addForm) {
       renderSavedCities();
       elements.addInput.value = "";
       if (elements.savedStatus) {
-      elements.savedStatus.textContent = alreadyExists
-        ? `${saved.city}, ${saved.country} has already been saved.`
-        : `Saved ${saved.city}, ${saved.country} to Saved Cities.`;
-    }
+        elements.savedStatus.textContent = alreadyExists
+          ? `${saved.city}, ${saved.country} has already been saved.`
+          : `Saved ${saved.city}, ${saved.country} to Saved Cities.`;
+      }
     } catch (error) {
       elements.addError.textContent = error.message;
       if (elements.savedStatus) {
