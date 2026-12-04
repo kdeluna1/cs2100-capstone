@@ -63,7 +63,7 @@ header {
     font-weight: bold;
 }
 
-.intro-section p, #status-message {
+.intro-section p {
     display: block;
     margin-block-start: 1em;
     margin-block-end: 1em;
@@ -139,7 +139,6 @@ section h2 {
 
 .search-section {
   gap: 12px;
-  padding-bottom: 0px;
   align-items: center;
   flex-wrap: wrap;
 }
@@ -373,7 +372,7 @@ button {
 
 .status-message {
   display: block;
-  padding-bottom: 1em;
+  padding: 8px 12px;
   margin: auto;
 }
 
