@@ -112,6 +112,9 @@ async function fetchWeather(city) {
 }
 
 function renderSelectedCity(model) {
+  if (!elements.cityName || !elements.temperature) {
+    return;
+  }
   const current = model.forecast[0];
   const units = getUnitSymbols();
   const windDir = getWindDirection(current.windDeg);
@@ -121,6 +124,7 @@ function renderSelectedCity(model) {
   elements.condition.textContent = current.condition.replace(/\b\w/g, char => char.toUpperCase());
   elements.feelsLike.textContent = `Feels Like ${current.feelsLike}${units.temp}`;
   elements.humidityWind.textContent = `Humidity ${current.humidity}% | Wind ${current.windSpeed} ${units.speed} ${windDir}`.trim();
+  updateSaveButtonState();
 }
 
 function renderCharts(model = weatherData) {
@@ -601,7 +605,7 @@ function renderSavedCities() {
     const viewLink = document.createElement("a");
     viewLink.className = "btn-primary saved-action-btn";
     viewLink.href = `index.html?city=${encodeURIComponent(item.city)}`;
-    viewLink.textContent = "VIEW FORECAST";
+    viewLink.textContent = "DETAILS VIEW";
 
     const removeBtn = document.createElement("button");
     removeBtn.type = "button";
@@ -616,7 +620,7 @@ function renderSavedCities() {
     card.append(header, temp, condition, meta, updated, actions);
     fragment.append(card);
   });
-  
+
   elements.savedCitiesList.replaceChildren(fragment);
 }
 
@@ -669,12 +673,15 @@ if (elements.addForm) {
 
     try {
       const model = await fetchWeather(cityQuery);
+      const alreadyExists = isCitySaved(model.city, model.country);
       const saved = saveWeatherModelToStorage(model);
       renderSavedCities();
       elements.addInput.value = "";
       if (elements.savedStatus) {
-        elements.savedStatus.textContent = `Added ${saved.city}, ${saved.country} to saved cities.`;
-      }
+      elements.savedStatus.textContent = alreadyExists
+        ? `${saved.city}, ${saved.country} has already been saved.`
+        : `Saved ${saved.city}, ${saved.country} to Saved Cities.`;
+    }
     } catch (error) {
       elements.addError.textContent = error.message;
       if (elements.savedStatus) {
@@ -687,9 +694,12 @@ if (elements.addForm) {
 if (elements.saveButton) {
   elements.saveButton.addEventListener("click", () => {
     if (!weatherData) return;
+    const alreadyExists = isCitySaved(weatherData.city, weatherData.country);
     const saved = saveWeatherModelToStorage(weatherData);
     if (elements.status) {
-      elements.status.textContent = `Saved ${saved.city}, ${saved.country} to Saved Cities.`;
+      elements.status.textContent = alreadyExists
+        ? `${saved.city}, ${saved.country} has already been saved.`
+        : `Saved ${saved.city}, ${saved.country} to Saved Cities.`;
     }
   });
 }
