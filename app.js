@@ -98,6 +98,20 @@ function formatCondition(condition) {
   return condition.replace(/\b\w/g, char => char.toUpperCase());
 }
 
+function convertTemp(value, fromUnit, toUnit) {
+  if (fromUnit === toUnit) return value;
+  return toUnit === "metric"
+    ? Math.round(((value - 32) * 5) / 9)
+    : Math.round((value * 9) / 5 + 32);
+}
+
+function convertWindSpeed(value, fromUnit, toUnit) {
+  if (fromUnit === toUnit) return value;
+  return toUnit === "metric"
+    ? Math.round(value * 0.44704)
+    : Math.round(value / 0.44704);
+}
+
 function createEmptyMessage(text) {
   const message = document.createElement("p");
   message.className = "empty-state";
@@ -266,6 +280,7 @@ function renderCharts(model = weatherData) {
     });
   }
 }
+
 async function executePipeline(city) {
   if (!elements.cityName && !elements.forecastList) {
     return;
@@ -283,7 +298,9 @@ async function executePipeline(city) {
     renderSelectedCity(weatherData);
     renderForecastCards(weatherData.forecast);
     renderCharts(weatherData);
-    elements.status.textContent = `Showing forecast for ${weatherData.city}, ${weatherData.country}.`;
+    if (elements.status) {
+      elements.status.textContent = `Showing forecast for ${weatherData.city}, ${weatherData.country}.`;
+    }
   } catch (error) {
     if (elements.status) {
       elements.status.textContent = error.message;
@@ -330,6 +347,7 @@ if (elements.imperialButton) {
     selectedUnit = "imperial";
     persistSelectedUnit(selectedUnit);
     updateUnitButtons();
+    renderSavedCities();
     if (weatherData) await executePipeline(weatherData.city);
   });
 }
@@ -342,6 +360,7 @@ if (elements.metricButton) {
     selectedUnit = "metric";
     persistSelectedUnit(selectedUnit);
     updateUnitButtons();
+    renderSavedCities();
     if (weatherData) {
       await executePipeline(weatherData.city);
     }
@@ -537,7 +556,7 @@ function saveWeatherModelToStorage(model) {
     city: model.city,
     country: model.country,
     temperature: current.temperature,
-    unit: units.temp,
+    unit: selectedUnit,
     condition: formatCondition(current.condition),
     humidity: current.humidity,
     windSpeed: current.windSpeed,
@@ -575,9 +594,15 @@ function renderSavedCities() {
     );
     return;
   }
+
   const fragment = document.createDocumentFragment();
+  const units = getUnitSymbols();
 
   savedCities.forEach(item => {
+    const sourceUnit = item.unit || "imperial";
+    const displayTemp = convertTemp(item.temperature, sourceUnit, selectedUnit);
+    const displayWind = convertWindSpeed(item.windSpeed, sourceUnit, selectedUnit);
+
     const card = document.createElement("article");
     card.className = "forecast-card saved-city-card";
 
@@ -596,7 +621,7 @@ function renderSavedCities() {
 
     const temp = document.createElement("p");
     temp.className = "forecast-card-temp";
-    temp.textContent = `${item.temperature}${item.unit || "°F"}`;
+    temp.textContent = `${displayTemp}${units.temp}`;
 
     const condition = document.createElement("p");
     condition.className = "forecast-condition";
@@ -604,7 +629,7 @@ function renderSavedCities() {
 
     const meta = document.createElement("p");
     meta.className = "forecast-meta";
-    meta.textContent = `Humidity ${item.humidity}% · Wind ${item.windSpeed} ${item.windUnit || "mph"} ${item.windDir || ""}`.trim();
+    meta.textContent = `Humidity ${item.humidity}% · Wind ${displayWind} ${units.speed} ${item.windDir || ""}`.trim();
 
     const updated = document.createElement("p");
     updated.className = "saved-timestamp";
