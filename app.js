@@ -1,6 +1,7 @@
 const API_KEY = "53632f7030cac32ed1df9f8a19010344";
 const BASE_URL = "https://api.openweathermap.org/data/2.5/forecast";
 const STORAGE_KEY = "horizonSavedCities";
+const UNIT_STORAGE_KEY = "horizonSelectedUnit";
 
 class WeatherDataModel {
   constructor(rawApiResponse) {
@@ -65,11 +66,19 @@ const elements = {
 };
 
 let weatherData = null;
-let selectedUnit = "imperial";
 let hourlyChart = null;
 let dailyChart = null;
 let savedCities = loadSavedCities();
+let selectedUnit = loadSelectedUnit();
 
+function loadSelectedUnit() {
+  const savedUnit = localStorage.getItem(UNIT_STORAGE_KEY);
+  return savedUnit === "imperial" ? "imperial" : "metric";
+}
+
+function persistSelectedUnit(unit) {
+  localStorage.setItem(UNIT_STORAGE_KEY, unit);
+}
 
 function getUnitSymbols() {
   return selectedUnit === "imperial"
@@ -303,11 +312,11 @@ function updateUnitButtons() {
   if (!elements.imperialButton || !elements.metricButton) {
     return;
   }
-  const imperial = selectedUnit === "imperial";
-  elements.imperialButton.classList.toggle("active", imperial);
-  elements.metricButton.classList.toggle("active", !imperial);
-  elements.imperialButton.setAttribute("aria-pressed", String(imperial));
-  elements.metricButton.setAttribute("aria-pressed", String(!imperial));
+  const unit = selectedUnit === "imperial";
+  elements.imperialButton.classList.toggle("active", unit);
+  elements.metricButton.classList.toggle("active", !unit);
+  elements.imperialButton.setAttribute("aria-pressed", String(unit));
+  elements.metricButton.setAttribute("aria-pressed", String(!unit));
   document.querySelectorAll(".unit-label").forEach(label => {
     label.textContent = getUnitSymbols().temp;
   });
@@ -319,6 +328,7 @@ if (elements.imperialButton) {
       return;
     }
     selectedUnit = "imperial";
+    persistSelectedUnit(selectedUnit);
     updateUnitButtons();
     if (weatherData) await executePipeline(weatherData.city);
   });
@@ -330,6 +340,7 @@ if (elements.metricButton) {
       return;
     }
     selectedUnit = "metric";
+    persistSelectedUnit(selectedUnit);
     updateUnitButtons();
     if (weatherData) {
       await executePipeline(weatherData.city);
@@ -725,3 +736,5 @@ if (elements.cityName || elements.forecastList) {
 if (elements.savedCitiesList) {
   renderSavedCities();
 }
+
+updateUnitButtons();
