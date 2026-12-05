@@ -86,18 +86,6 @@ function getUnitSymbols() {
     : { temp: "°C", speed: "m/s" };
 }
 
-function getWindDirection(deg) {
-  if (deg === undefined || deg === null) {
-    return "";
-  }
-  const directions = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
-  return directions[Math.round(deg / 45) % 8];
-}
-
-function formatCondition(condition) {
-  return condition.replace(/\b\w/g, char => char.toUpperCase());
-}
-
 function convertTemp(value, fromUnit, toUnit) {
   if (fromUnit === toUnit) return value;
   return toUnit === "metric"
@@ -112,12 +100,42 @@ function convertWindSpeed(value, fromUnit, toUnit) {
     : Math.round(value / 0.44704);
 }
 
+function updateUnitButtons() {
+  if (!elements.imperialButton || !elements.metricButton) {
+    return;
+  }
+  const unit = selectedUnit === "imperial";
+  elements.imperialButton.classList.toggle("active", unit);
+  elements.metricButton.classList.toggle("active", !unit);
+  elements.imperialButton.setAttribute("aria-pressed", String(unit));
+  elements.metricButton.setAttribute("aria-pressed", String(!unit));
+  document.querySelectorAll(".unit-label").forEach(label => {
+    label.textContent = getUnitSymbols().temp;
+  });
+}
+
+
+
+function getWindDirection(deg) {
+  if (deg === undefined || deg === null) {
+    return "";
+  }
+  const directions = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
+  return directions[Math.round(deg / 45) % 8];
+}
+
+function formatCondition(condition) {
+  return condition.replace(/\b\w/g, char => char.toUpperCase());
+}
+
 function createEmptyMessage(text) {
   const message = document.createElement("p");
   message.className = "empty-state";
   message.textContent = text;
   return message;
 }
+
+
 
 async function fetchWeather(city) {
   const url = `${BASE_URL}?q=${encodeURIComponent(city)}&units=${selectedUnit}&appid=${API_KEY}`;
@@ -144,10 +162,65 @@ function renderSelectedCity(model) {
 
   elements.cityName.textContent = `${model.city.toUpperCase()}, ${model.country.toUpperCase()}`;
   elements.temperature.textContent = `${current.temperature}${units.temp}`;
-  elements.condition.textContent = current.condition.replace(/\b\w/g, char => char.toUpperCase());
+  elements.condition.textContent = formatCondition(current.condition);
   elements.feelsLike.textContent = `Feels Like ${current.feelsLike}${units.temp}`;
   elements.humidityWind.textContent = `Humidity ${current.humidity}% | Wind ${current.windSpeed} ${units.speed} ${windDir}`.trim();
   updateSaveButtonState();
+}
+
+function renderForecastCards(forecastItems = weatherData ? weatherData.forecast : []) {
+  if (!elements.forecastList) {
+    return;
+  }
+  if (!weatherData) {
+    elements.forecastList.replaceChildren(createEmptyMessage("Your forecast cards will load here."));
+    if (elements.resultsCount) {
+      elements.resultsCount.textContent = "Forecast entries will appear here.";
+    }
+    return;
+  }
+
+  const units = getUnitSymbols();
+  const fragment = document.createDocumentFragment();
+
+  if (forecastItems.length === 0) {
+    fragment.append(createEmptyMessage("No forecast intervals available."));
+  } else {
+    forecastItems.forEach(item => {
+      const card = document.createElement("article");
+      card.className = "forecast-card";
+
+      const time = document.createElement("p");
+      time.className = "forecast-date";
+      time.textContent = item.formattedTime;
+
+      const icon = document.createElement("img");
+      icon.src = `https://openweathermap.org/img/wn/${item.iconCode}@2x.png`;
+      icon.alt = item.condition;
+      icon.width = 64;
+      icon.height = 64;
+
+      const temp = document.createElement("p");
+      temp.className = "forecast-card-temp";
+      temp.textContent = `${item.temperature}${units.temp}`;
+
+      const condition = document.createElement("p");
+      condition.className = "forecast-condition";
+      condition.textContent = formatCondition(item.condition);
+
+      const meta = document.createElement("p");
+      meta.className = "forecast-meta";
+      meta.textContent = `Low ${item.tempMin}${units.temp} · High ${item.tempMax}${units.temp} · Humidity ${item.humidity}%`;
+
+      card.append(time, icon, temp, condition, meta);
+      fragment.append(card);
+    });
+  }
+
+  elements.forecastList.replaceChildren(fragment);
+  if (elements.resultsCount) {
+    elements.resultsCount.textContent = `Showing ${forecastItems.length} of ${weatherData.forecast.length} forecast intervals`;
+  }
 }
 
 function renderCharts(model = weatherData) {
@@ -311,117 +384,7 @@ async function executePipeline(city) {
   }
 }
 
-if (elements.cityForm) {
-  elements.cityForm.addEventListener("submit", event => {
-    event.preventDefault();
-    const query = elements.cityInput.value.trim();
-    if (!query) {
-      elements.cityError.textContent = "Please enter a city name.";
-      elements.cityInput.focus();
-      return;
-    }
-    executePipeline(query);
-  });
-}
 
-
-function updateUnitButtons() {
-  if (!elements.imperialButton || !elements.metricButton) {
-    return;
-  }
-  const unit = selectedUnit === "imperial";
-  elements.imperialButton.classList.toggle("active", unit);
-  elements.metricButton.classList.toggle("active", !unit);
-  elements.imperialButton.setAttribute("aria-pressed", String(unit));
-  elements.metricButton.setAttribute("aria-pressed", String(!unit));
-  document.querySelectorAll(".unit-label").forEach(label => {
-    label.textContent = getUnitSymbols().temp;
-  });
-}
-
-if (elements.imperialButton) {
-  elements.imperialButton.addEventListener("click", async () => {
-    if (selectedUnit === "imperial") {
-      return;
-    }
-    selectedUnit = "imperial";
-    persistSelectedUnit(selectedUnit);
-    updateUnitButtons();
-    renderSavedCities();
-    if (weatherData) await executePipeline(weatherData.city);
-  });
-}
-
-if (elements.metricButton) {
-  elements.metricButton.addEventListener("click", async () => {
-    if (selectedUnit === "metric") {
-      return;
-    }
-    selectedUnit = "metric";
-    persistSelectedUnit(selectedUnit);
-    updateUnitButtons();
-    renderSavedCities();
-    if (weatherData) {
-      await executePipeline(weatherData.city);
-    }
-  });
-}
-
-
-function renderForecastCards(forecastItems = weatherData ? weatherData.forecast : []) {
-  if (!elements.forecastList) {
-    return;
-  }
-  if (!weatherData) {
-    elements.forecastList.replaceChildren(createEmptyMessage("Your forecast cards will load here."));
-    if (elements.resultsCount) {
-      elements.resultsCount.textContent = "Forecast entries will appear here.";
-    }
-    return;
-  }
-
-  const units = getUnitSymbols();
-  const fragment = document.createDocumentFragment();
-
-  if (forecastItems.length === 0) {
-    fragment.append(createEmptyMessage("No forecast intervals available."));
-  } else {
-    forecastItems.forEach(item => {
-      const card = document.createElement("article");
-      card.className = "forecast-card";
-
-      const time = document.createElement("p");
-      time.className = "forecast-date";
-      time.textContent = item.formattedTime;
-
-      const icon = document.createElement("img");
-      icon.src = `https://openweathermap.org/img/wn/${item.iconCode}@2x.png`;
-      icon.alt = item.condition;
-      icon.width = 64;
-      icon.height = 64;
-
-      const temp = document.createElement("p");
-      temp.className = "forecast-card-temp";
-      temp.textContent = `${item.temperature}${units.temp}`;
-
-      const condition = document.createElement("p");
-      condition.className = "forecast-condition";
-      condition.textContent = formatCondition(item.condition);
-
-      const meta = document.createElement("p");
-      meta.className = "forecast-meta";
-      meta.textContent = `Low ${item.tempMin}${units.temp} · High ${item.tempMax}${units.temp} · Humidity ${item.humidity}%`;
-
-      card.append(time, icon, temp, condition, meta);
-      fragment.append(card);
-    });
-  }
-
-  elements.forecastList.replaceChildren(fragment);
-  if (elements.resultsCount) {
-    elements.resultsCount.textContent = `Showing ${forecastItems.length} of ${weatherData.forecast.length} forecast intervals`;
-  }
-}
 
 function validateFilters() {
   let isValid = true;
@@ -486,15 +449,12 @@ function filterForecasts() {
   const minNum = minText === "" ? null : Number(minText);
   const maxNum = maxText === "" ? null : Number(maxText);
 
-  const filtered = weatherData.forecast.filter(item => {
+  return weatherData.forecast.filter(item => {
     const matchesCondition = !conditionQuery || item.condition.toLowerCase().includes(conditionQuery);
     const matchesMin = minNum === null || Number.isNaN(minNum) || item.temperature >= minNum;
     const matchesMax = maxNum === null || Number.isNaN(maxNum) || item.temperature <= maxNum;
     return matchesCondition && matchesMin && matchesMax;
   });
-
-  return filtered;
-
 }
 
 function applyFiltersAndSort() {
@@ -508,29 +468,7 @@ function applyFiltersAndSort() {
   renderForecastCards(sorted);
 }
 
-if (elements.filterForm) {
-  elements.filterForm.addEventListener("submit", event => {
-    event.preventDefault();
-    if (!validateFilters()) {
-      return;
-    }
 
-    elements.minError.textContent = "";
-    elements.maxError.textContent = "";
-    elements.conditionError.textContent = "";
-
-    applyFiltersAndSort();
-  });
-
-  elements.clearFilters.addEventListener("click", () => {
-    elements.filterForm.reset();
-    applyFiltersAndSort();
-  });
-
-  elements.sortOrder.addEventListener("change", () => {
-    applyFiltersAndSort();
-  });
-}
 
 function loadSavedCities() {
   try {
@@ -547,6 +485,15 @@ function persistSavedCities() {
 
 function getCityKey(city, country = "") {
   return `${city.trim().toLowerCase()}|${country.trim().toLowerCase()}`;
+}
+
+function isCitySaved(city, country = "") {
+  const targetKey = getCityKey(city, country);
+  return savedCities.some(item =>
+    country
+      ? getCityKey(item.city, item.country) === targetKey
+      : item.city.toLowerCase() === city.trim().toLowerCase()
+  );
 }
 
 function saveWeatherModelToStorage(model) {
@@ -578,6 +525,28 @@ function saveWeatherModelToStorage(model) {
   persistSavedCities();
   updateSaveButtonState();
   return entry;
+}
+
+function removeSavedCity(city, country) {
+  const key = getCityKey(city, country);
+  savedCities = savedCities.filter(item => getCityKey(item.city, item.country) !== key);
+  persistSavedCities();
+  renderSavedCities();
+  updateSaveButtonState();
+}
+
+function updateSaveButtonState() {
+  if (!elements.saveButton) return;
+  if (!weatherData) {
+    elements.saveButton.textContent = "SAVE";
+    elements.saveButton.disabled = true;
+    return;
+  }
+
+  elements.saveButton.disabled = false;
+  const alreadySaved = isCitySaved(weatherData.city, weatherData.country);
+  elements.saveButton.textContent = alreadySaved ? "SAVED" : "SAVE";
+  elements.saveButton.classList.toggle("saved", alreadySaved);
 }
 
 function renderSavedCities() {
@@ -660,35 +629,71 @@ function renderSavedCities() {
   elements.savedCitiesList.replaceChildren(fragment);
 }
 
-function isCitySaved(city, country = "") {
-  const targetKey = getCityKey(city, country);
-  return savedCities.some(item =>
-    country
-      ? getCityKey(item.city, item.country) === targetKey
-      : item.city.toLowerCase() === city.trim().toLowerCase()
-  );
+
+
+if (elements.cityForm) {
+  elements.cityForm.addEventListener("submit", event => {
+    event.preventDefault();
+    const query = elements.cityInput.value.trim();
+    if (!query) {
+      elements.cityError.textContent = "Please enter a city name.";
+      elements.cityInput.focus();
+      return;
+    }
+    executePipeline(query);
+  });
 }
 
-function updateSaveButtonState() {
-  if (!elements.saveButton) return;
-  if (!weatherData) {
-    elements.saveButton.textContent = "SAVE";
-    elements.saveButton.disabled = true;
-    return;
-  }
-
-  elements.saveButton.disabled = false;
-  const alreadySaved = isCitySaved(weatherData.city, weatherData.country);
-  elements.saveButton.textContent = alreadySaved ? "SAVED" : "SAVE";
-  elements.saveButton.classList.toggle("saved", alreadySaved);
+if (elements.imperialButton) {
+  elements.imperialButton.addEventListener("click", async () => {
+    if (selectedUnit === "imperial") {
+      return;
+    }
+    selectedUnit = "imperial";
+    persistSelectedUnit(selectedUnit);
+    updateUnitButtons();
+    renderSavedCities();
+    if (weatherData) await executePipeline(weatherData.city);
+  });
 }
 
-function removeSavedCity(city, country) {
-  const key = getCityKey(city, country);
-  savedCities = savedCities.filter(item => getCityKey(item.city, item.country) !== key);
-  persistSavedCities();
-  renderSavedCities();
-  updateSaveButtonState();
+if (elements.metricButton) {
+  elements.metricButton.addEventListener("click", async () => {
+    if (selectedUnit === "metric") {
+      return;
+    }
+    selectedUnit = "metric";
+    persistSelectedUnit(selectedUnit);
+    updateUnitButtons();
+    renderSavedCities();
+    if (weatherData) {
+      await executePipeline(weatherData.city);
+    }
+  });
+}
+
+if (elements.filterForm) {
+  elements.filterForm.addEventListener("submit", event => {
+    event.preventDefault();
+    if (!validateFilters()) {
+      return;
+    }
+
+    elements.minError.textContent = "";
+    elements.maxError.textContent = "";
+    elements.conditionError.textContent = "";
+
+    applyFiltersAndSort();
+  });
+
+  elements.clearFilters.addEventListener("click", () => {
+    elements.filterForm.reset();
+    applyFiltersAndSort();
+  });
+
+  elements.sortOrder.addEventListener("change", () => {
+    applyFiltersAndSort();
+  });
 }
 
 if (elements.addForm) {
